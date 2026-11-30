@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Fold from "@/components/Fold";
-import { syncRepliesNow } from "@/lib/engine";
+import StatusFilter, { readStatuses } from "@/components/StatusFilter";
 import Icon from "@/components/Icon";
 import { StatusPill, SetupNeeded, fmt, pct, n } from "@/components/ui";
 import { redis, redisConfigured } from "@/lib/redis";
@@ -17,13 +17,15 @@ export default async function Dashboard(props) {
   const sp = (await props.searchParams) || {};
   const periode = PERIODS.some((p) => p.id === sp.periode) ? sp.periode : "tout";
   const vue = sp.vue === "mois" ? "mois" : "semaine";
-  if (redisConfigured) await syncRepliesNow().catch(() => null); // relève les réponses (au plus toutes les 15 min)
   const lastSync = redisConfigured ? await redis.get("cfg:lastReplySync") : null;
   const [counts, campaigns, replies] = await Promise.all([contactCounts(), listCampaigns(), recentEvents("reply", 6)]);
   const ids = campaigns.map((c) => c.id);
   const [byCamp, series] = await Promise.all([statsFor(ids, periodRange(periode)), seriesFor(ids, vue, vue === "mois" ? 6 : 8)]);
   const S = sumStats(byCamp);
   const plan = await planning(campaigns);
+  const statuses = readStatuses(sp);
+  const shown = campaigns.filter((c) => statuses.includes(c.status || "draft"));
+  const statusCounts = campaigns.reduce((a, c) => ({ ...a, [c.status || "draft"]: (a[c.status || "draft"] || 0) + 1 }), {});
   const P = Object.fromEntries(plan.plans.map(({ c, p }) => [c.id, p]));
   const gantt = plan.live.filter(({ p }) => p.since && p.endEstimate);
   const g0 = gantt.length ? gantt.map(({ p }) => p.since).sort()[0] : null;
@@ -31,7 +33,7 @@ export default async function Dashboard(props) {
   const span = g0 && g1 ? Math.max(1, (new Date(g1) - new Date(g0)) / 864e5) : 1;
   const xPct = (d) => (g0 ? Math.min(100, Math.max(0, ((new Date(d) - new Date(g0)) / 864e5 / span) * 100)) : 0);
   const H = hook(S);
-  const q = (o) => `/?${new URLSearchParams({ periode, vue, ...o })}`;
+  const q = (o) => `/?${new URLSearchParams({ periode, vue, ...(sp.statut ? { statut: sp.statut } : {}), ...o })}`;
   const today = new Intl.DateTimeFormat("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Paris" }).format(new Date());
   const active = campaigns.filter((c) => c.status === "active");
   const paused = campaigns.filter((c) => c.status === "paused");
@@ -110,13 +112,13 @@ export default async function Dashboard(props) {
       </Fold>
 
       <Fold id="campagnes" title="Campagnes">
-        
-        {campaigns.length ? (
+        <StatusFilter base="/" sp={sp} selected={statuses} counts={statusCounts} />
+        {shown.length ? (
           <div className="scroll">
             <table className="tbl">
               <thead><tr><th>Campagne</th><th>Canal</th><th>Depuis</th><th>Avancement</th><th>Accroche</th><th>Réponses</th><th>RDV</th><th>Fin estimée</th><th>Statut</th></tr></thead>
               <tbody>
-                {campaigns.map((c) => {
+                {shown.map((c) => {
                   const total = n(c.size), done = n(c.stats?.contacted);
                   return (
                     <tr key={c.id}>
@@ -136,7 +138,7 @@ export default async function Dashboard(props) {
             </table>
           </div>
         ) : (
-          <div className="empty"><b>Aucune campagne pour l’instant</b><Link href="/nouvelle">Créer la première campagne</Link></div>
+          <div className="empty"><b>Aucune campagne avec ces statuts</b><Link href="/nouvelle">Créer une campagne</Link></div>
         )}
       </Fold>
 
