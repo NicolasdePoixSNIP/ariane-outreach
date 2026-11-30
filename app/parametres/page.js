@@ -94,6 +94,21 @@ export default async function Parametres(props) {
         </div>
       ) : null}
       <div className="card">
+        <h2 style={{ marginBottom: 8 }}>Prestataires</h2>
+        <table className="tbl"><thead><tr><th>Prestataire</th><th>Rôle dans l’outil</th><th>Formule</th></tr></thead><tbody>
+          {[
+            ["Vercel", "Héberge l’application et lance chaque jour ouvré à 8 h 35 le moteur d’envoi.", "Hobby, gratuit (usage commercial : passer en Pro)"],
+            ["Upstash (Redis)", "Base de données : contacts, campagnes, séquences, exclusions, compteurs, opt-out.", "Gratuit, 500 000 opérations par mois"],
+            ["Unipile", "Passerelle LinkedIn (invitations, messages, retraits, réponses, recherches) et mail (envoi, réponses, ouvertures).", "Abonnement, 10 comptes"],
+            ["Google Workspace", "Boîte nicolas@arianebusiness.fr utilisée pour envoyer et recevoir ; signature DKIM.", "Abonnement Workspace"],
+            ["Squarespace Domains", "Domaine arianebusiness.fr et ses DNS (MX, SPF, DKIM, DMARC).", "Abonnement annuel"],
+            ["GitHub", "Code de l’application ; chaque modification est mise en ligne par Vercel.", "Gratuit"],
+            ["Claude (tâches programmées)", "Séquences LinkedIn encore menées hors de l’outil, retrait des invitations, rapport hebdo.", "Abonnement Claude"],
+          ].map(([a, b, f]) => <tr key={a}><td><b>{a}</b></td><td className="sm">{b}</td><td className="sm">{f}</td></tr>)}
+        </tbody></table>
+        <p className="note" style={{ marginTop: 8 }}>N’en font plus partie : Brevo et lemlist.</p>
+      </div>
+      <div className="card">
         <h2 style={{ marginBottom: 8 }}>Garde-fous par défaut</h2>
         <table className="tbl"><tbody>
           <tr><td>Invitations LinkedIn</td><td><b>20 par jour, 100 par semaine</b></td></tr>
