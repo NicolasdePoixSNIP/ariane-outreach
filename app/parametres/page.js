@@ -2,6 +2,8 @@ import { redisConfigured } from "@/lib/redis";
 import { unipile, unipileConfigured } from "@/lib/unipile";
 import { redis } from "@/lib/redis";
 import EngineRun from "@/components/EngineRun";
+import { headers } from "next/headers";
+import { webhookToken } from "@/lib/webhook";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,8 @@ export default async function Parametres(props) {
   const last = redisConfigured ? await redis.get("engine:last") : null;
   const webhookId = redisConfigured ? await redis.get("cfg:webhookId") : null;
   const wh = searchParams?.webhook;
+  const h = await headers();
+  const hookUrl = `https://${h.get("x-forwarded-host") || h.get("host")}/api/webhooks/unipile?k=${webhookToken()}`;
   const MODES = [["off", "Arrêté", "Rien n’est envoyé ni synchronisé."], ["simulation", "Simulation", "Le moteur calcule ce qu’il enverrait, sans rien envoyer."], ["on", "En marche", "Envois réels chaque jour ouvré à 8 h 35."]];
   return (
     <>
@@ -65,6 +69,18 @@ export default async function Parametres(props) {
           </form>
         ) : null}
         {wh && wh !== "ok" && wh !== "deja" ? <p className="note" style={{ color: "#B91C1C" }}>Activation impossible : {wh}</p> : null}
+        {!webhookId ? (
+          <div style={{ marginTop: 16, background: "#F8FAFC", borderRadius: 16, padding: 16, display: "flex", flexDirection: "column", gap: 10 }}>
+            <p className="lbl" style={{ margin: 0 }}>Ou déclarez-le vous-même dans Unipile (si la clé n’a pas le droit de créer des webhooks)</p>
+            <ol className="note" style={{ margin: 0, paddingLeft: 18 }}>
+              <li>Tableau de bord Unipile → Webhooks → nouveau webhook.</li>
+              <li>Événement : <b>tracking.open</b> (ouvertures de mails). Compte : votre boîte nicolas@arianebusiness.fr.</li>
+              <li>URL à coller (privée, ne la partagez pas) :</li>
+            </ol>
+            <input className="field" readOnly value={hookUrl} style={{ fontFamily: "monospace", fontSize: 12.5 }} />
+            <form action="/api/webhooks/setup" method="post"><input type="hidden" name="manual" value="1" /><button className="btn" type="submit">C’est fait dans Unipile</button></form>
+          </div>
+        ) : null}
       </div>
       {accounts.length ? (
         <div className="card">

@@ -10,6 +10,11 @@ export async function POST(req) {
   const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
   const url = `https://${host}/api/webhooks/unipile?k=${webhookToken()}`;
   try {
+    const form = await req.formData().catch(() => null);
+    if (form?.get("manual")) {
+      await redis.set("cfg:webhookId", "manuel");
+      return NextResponse.redirect(new URL("/parametres?webhook=ok", req.url), 303);
+    }
     const existing = await redis.get("cfg:webhookId");
     if (existing) return NextResponse.redirect(new URL("/parametres?webhook=deja", req.url), 303);
     const r = await unipile(`/webhooks/endpoints/`, {
