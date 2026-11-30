@@ -9,7 +9,6 @@ import { redis } from "@/lib/redis";
 import { hook } from "@/lib/metrics";
 import { campaignPlan, frDate, toDate, hookLabel } from "@/lib/planning";
 import { inferType } from "@/lib/campaigns";
-import { syncTaskCampaignsSafe } from "@/lib/linkedinSync";
 
 export const dynamic = "force-dynamic";
 
@@ -17,7 +16,6 @@ const ST = { queued: ["En attente", "p-draft"], running: ["En séquence", "p-val
 
 export default async function Campagne({ params }) {
   const { id } = await params;
-  await syncTaskCampaignsSafe();
   const c = await getCampaign(id);
   if (!c) notFound();
   const s = c.stats;

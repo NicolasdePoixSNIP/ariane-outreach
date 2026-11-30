@@ -7,7 +7,6 @@ import { redis, redisConfigured } from "@/lib/redis";
 import { contactCounts, listCampaigns, recentEvents, PROFESSIONS, professionLabel } from "@/lib/store";
 import { planning, frDate } from "@/lib/planning";
 import { PERIODS, periodRange, statsFor, seriesFor, sumStats, hook } from "@/lib/metrics";
-import { syncTaskCampaignsSafe } from "@/lib/linkedinSync";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +17,6 @@ export default async function Dashboard(props) {
   const sp = (await props.searchParams) || {};
   const periode = PERIODS.some((p) => p.id === sp.periode) ? sp.periode : "tout";
   const vue = sp.vue === "mois" ? "mois" : "semaine";
-  // campagnes LinkedIn des tâches programmées : relevé LinkedIn à l'ouverture (au plus toutes les 10 min)
-  if (redisConfigured) await syncTaskCampaignsSafe();
   const lastSync = redisConfigured ? await redis.get("cfg:lastReplySync") : null;
   const [counts, campaigns, replies] = await Promise.all([contactCounts(), listCampaigns(), recentEvents("reply", 6)]);
   const ids = campaigns.map((c) => c.id);
@@ -61,7 +58,7 @@ export default async function Dashboard(props) {
           </p>
         </div>
         <div className="btns">
-          <form action="/api/replies/sync" method="post" title={lastSync?.at ? `Dernier relevé : ${new Date(lastSync.at).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })}` : ""}><button className="btn" type="submit">Relever les réponses</button></form>
+          <form action="/api/replies/sync" method="post" title={lastSync?.at ? `Dernier relevé : ${new Date(lastSync.at).toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" })}` : ""}><button className="btn" type="submit">Actualiser (réponses et LinkedIn)</button></form>
           <Link className="btn" href="/contacts/import"><Icon name="upload" />Importer des contacts</Link>
           <Link className="btn pri" href="/nouvelle"><Icon name="plus" />Nouvelle campagne</Link>
         </div>
