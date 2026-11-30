@@ -53,7 +53,9 @@ export default async function Campagne({ params }) {
         <div className="card"><div className="kl">Avancement</div><div className="kv">{fmt(contacted)} / {fmt(c.size)}</div><div className="bar" style={{ marginTop: 8 }}><span style={{ width: `${n(c.size) ? Math.round((contacted * 100) / n(c.size)) : 0}%` }} /></div></div>
         <div className="card"><div className="kl">Invitations acceptées</div><div className="kv">{pct(s.accepted, s.invites)}</div><div className="ks">{fmt(s.accepted)} sur {fmt(s.invites)} invitations · {fmt(s.withdrawn)} retirées</div></div>
         <div className="card"><div className="kl">Réponses</div><div className="kv">{fmt(s.replies)}</div><div className="ks">{pct(s.replies, contacted)} des contactés · {fmt(s.stops)} « stop »</div></div>
+{c.steps.some((x) => x.type === "email") ? (
         <div className="card"><div className="kl">Mails · ouvertures</div><div className="kv">{pct(s.opens, s.mailed)}</div><div className="ks">{fmt(s.opens)} ouverts sur {fmt(s.mailed)} contacts · {fmt(s.bounces)} en échec · {fmt(s.botOpens)} ouvertures robots écartées</div></div>
+        ) : null}
         <div className="card"><div className="kl">Taux d’accroche</div><div className="kv">{(() => { const h = hook({ accepted: n(s.accepted), opens: n(s.opens), invites: n(s.invites), mailed: n(s.mailed) }); return pct(h.num, h.den); })()}</div><div className="ks">Acceptations + ouvertures, rapportées aux invitations + 1ers mails</div></div>
       </div>
       <div className="cols">
