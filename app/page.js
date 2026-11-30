@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Fold from "@/components/Fold";
 import Icon from "@/components/Icon";
 import { StatusPill, SetupNeeded, fmt, pct, n } from "@/components/ui";
 import { redisConfigured } from "@/lib/redis";
@@ -79,8 +80,8 @@ export default async function Dashboard(props) {
         <div className="card"><div className="kl">RDV obtenus</div><div className="kv">{fmt(rdv)}</div><div className="ks">{fmt(pos)} réponses positives</div></div>
       </div>
 
-      <div className="card">
-        <h2 style={{ marginBottom: 6 }}>Planning</h2>
+      <Fold id="planning" title="Planning">
+        
         <p className="note" style={{ margin: "0 0 14px" }}>
           LinkedIn : {plan.liUsed.toLocaleString("fr-FR")} invitations par jour engagées sur {plan.liMax} possibles{plan.liMax - plan.liUsed > 0 ? ` · ${Math.floor(plan.liMax - plan.liUsed)} libres pour une autre campagne` : " · compte saturé"}.
           {" "}Mail : {plan.mailUsed.toLocaleString("fr-FR")} nouveaux contacts par jour.
@@ -102,10 +103,10 @@ export default async function Dashboard(props) {
             <p className="note" style={{ margin: 0 }}>Bleu foncé : nouveaux contacts · bleu clair : fin des séquences en cours · trait orange : aujourd’hui.</p>
           </div>
         ) : null}
-      </div>
+      </Fold>
 
-      <div className="card">
-        <h2 style={{ marginBottom: 8 }}>Campagnes</h2>
+      <Fold id="campagnes" title="Campagnes">
+        
         {campaigns.length ? (
           <div className="scroll">
             <table className="tbl">
@@ -133,11 +134,11 @@ export default async function Dashboard(props) {
         ) : (
           <div className="empty"><b>Aucune campagne pour l’instant</b><Link href="/nouvelle">Créer la première campagne</Link></div>
         )}
-      </div>
+      </Fold>
 
       <div className="grid2">
-        <div className="card">
-          <h2 style={{ marginBottom: 6 }}>Entonnoir global</h2>
+        <Fold id="entonnoir" title="Entonnoir global">
+          
           <p className="note" style={{ margin: "0 0 18px" }}>Toutes campagnes et tous canaux · {periodLabel}.</p>
           <div className="fun">
             {funnel.map(([label, v]) => (
@@ -148,9 +149,9 @@ export default async function Dashboard(props) {
               </div>
             ))}
           </div>
-        </div>
-        <div className="card">
-          <h2 style={{ marginBottom: 8 }}>Base par métier</h2>
+        </Fold>
+        <Fold id="base" title="Base par métier et réponses à traiter">
+          
           <table className="tbl">
             <tbody>
               {PROFESSIONS.map((p) => (
@@ -172,12 +173,11 @@ export default async function Dashboard(props) {
               ))}
             </>
           ) : null}
-        </div>
+        </Fold>
       </div>
 
-      <div className="card">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 8 }}>
-          <h2>Évolution {vue === "mois" ? "par mois" : "par semaine"}</h2>
+      <Fold id="evolution" title={`Évolution ${vue === "mois" ? "par mois" : "par semaine"}`}>
+        <div style={{ display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 8 }}>
           <div className="btns">
             <Link href={q({ vue: "semaine" })} className={`btn ${vue === "semaine" ? "pri" : ""}`}>Semaines</Link>
             <Link href={q({ vue: "mois" })} className={`btn ${vue === "mois" ? "pri" : ""}`}>Mois</Link>
@@ -203,7 +203,7 @@ export default async function Dashboard(props) {
           </table>
         </div>
         <p className="note" style={{ marginTop: 8 }}>Les acceptations sont comptées le jour où elles sont constatées. Les ouvertures excluent les robots antispam ; une ouverture par contact au plus.</p>
-      </div>
+      </Fold>
     </>
   );
 }

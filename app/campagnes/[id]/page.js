@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Fold from "@/components/Fold";
 import { notFound } from "next/navigation";
 import StatusButtons from "@/components/StatusButtons";
 import { StatusPill, fmt, pct, n } from "@/components/ui";
@@ -62,8 +63,7 @@ export default async function Campagne({ params }) {
         <div className="card"><div className="kl">Taux d’accroche</div><div className="kv">{(() => { const h = hook({ accepted: n(s.accepted), opens: n(s.opens), invites: n(s.invites), mailed: n(s.mailed) }); return pct(h.num, h.den); })()}</div><div className="ks">{hookLabel(type)}</div></div>
       </div>
 
-      <div className="card">
-        <h2 style={{ marginBottom: 12 }}>Calendrier</h2>
+      <Fold id="c-calendrier" title="Calendrier">
         <div className="bilan">
           <div><b>{plan.since ? frDate(plan.since, { day: "numeric", month: "long" }) : "—"}</b><span>premier contact{plan.since ? ` · il y a ${plan.sinceDays} jours` : ""}</span></div>
           <div><b>{frDate(plan.lastActivity, { day: "numeric", month: "long" })}</b><span>dernière action</span></div>
@@ -75,24 +75,21 @@ export default async function Campagne({ params }) {
           <div><b>{plan.endEstimate ? frDate(plan.endEstimate, { day: "numeric", month: "long" }) : "—"}</b><span>fin de la séquence (estimation)</span></div>
         </div>
         <p className="note" style={{ margin: "10px 0 0" }}>Estimation en jours ouvrés, hors pause du 24 décembre au 1er janvier. La séquence dure {plan.tail} jours ouvrés après le premier contact{hasLi ? ", dont environ 5 d’attente d’acceptation" : ""}. Préparez la campagne suivante avant la date des derniers nouveaux contacts.</p>
-      </div>
+      </Fold>
       <div className="cols">
-        <div className="card" style={{ flex: "2 1 560px" }}>
-          <h2 style={{ marginBottom: 8 }}>Séquence</h2>
+        <Fold id="c-sequence" title="Séquence" style={{ flex: "2 1 560px" }}>
           <table className="tbl"><thead><tr><th>Étape</th><th>Délai</th><th>Type</th><th>Objet ou début du texte</th></tr></thead>
             <tbody>{c.steps.map((st, i) => (
               <tr key={st.id}><td className="day">{i + 1}</td><td className="sm">{i === 0 ? "départ" : `+${st.delay} j. ouvrés`}</td><td className="sm">{STEP_TYPES[st.type]}</td><td className="sm muted">{st.subject || String(st.text || "(sans note)").slice(0, 90)}</td></tr>
             ))}</tbody></table>
-        </div>
-        <div className="card" style={{ flex: "1 1 340px" }}>
-          <h2 style={{ marginBottom: 8 }}>Activité récente</h2>
+        </Fold>
+        <Fold id="c-activite" title="Activité récente" style={{ flex: "1 1 340px" }}>
           {events.length ? events.map((e, i) => (
             <div className="li" key={i}><div><div className="note">{new Date(e.ts).toLocaleString("fr-FR", { timeZone: "Europe/Paris" })}</div><div style={{ fontSize: 14 }}>{e.contactName ? <b>{e.contactName} · </b> : null}{e.text}</div></div></div>
           )) : <p className="note">Aucune activité pour l’instant.</p>}
-        </div>
+        </Fold>
       </div>
-      <div className="card">
-        <h2 style={{ marginBottom: 8 }}>Contacts de la campagne</h2>
+      <Fold id="c-contacts" title="Contacts de la campagne">
         {members.length ? (
           <div className="scroll"><table className="tbl"><thead><tr><th>Contact</th><th>Cabinet</th><th>Statut</th><th>1er contact</th><th>Dernière action</th><th>Prochaine étape</th></tr></thead>
             <tbody>{members.map(({ contact: ct, state }) => {
@@ -110,7 +107,7 @@ export default async function Campagne({ params }) {
               );
             })}</tbody></table></div>
         ) : <p className="note">La liste sera figée à la validation.</p>}
-      </div>
+      </Fold>
     </>
   );
 }

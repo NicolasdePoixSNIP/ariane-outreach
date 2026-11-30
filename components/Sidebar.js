@@ -8,6 +8,7 @@ const ITEMS = [
   { href: "/campagnes", icon: "camp", label: "Campagnes" },
   { href: "/nouvelle", icon: "plus", label: "Nouvelle campagne" },
   { href: "/contacts", icon: "users", label: "Contacts et audiences" },
+  { href: "/optout", icon: "alert", label: "Opt-out" },
   { href: "/parametres", icon: "gear", label: "Paramètres" },
 ];
 
