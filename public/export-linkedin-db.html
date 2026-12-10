@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Export Outreach vers LinkedIn DB</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="claude:search" content="Outil d'export qui transforme le fichier de suivi de prospection LinkedIn en fichier CSV au format d'import des relations LinkedIn, avec colonnes de suivi en plus. On dépose le fichier, puis on exporte toute la base ou seulement les contacts nouveaux ou modifiés depuis le dernier export, dont la date est affichée. Page sobre façon bordereau administratif, avec aperçu des lignes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, utilitaire, précis — un outil de travail
+   IDEA: un bordereau de transmission entre deux registres
+   PICTURE: l'outil lui-même : dépôt du fichier puis deux boutons d'export
+   COLOUR and TYPE: blanc, encre, sarcelle profonde #0b5d63 ; Libre Caslon titres + Inter
+   LAYOUT: une colonne, titre, zone de dépôt, deux choix côte à côte, aperçu dessous */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1416);--ink:light-dark(#14161a,#e6ecec);--mute:light-dark(#5b6268,#9aa7a9);--rule:light-dark(#dde2e4,#25323a);--teal:light-dark(#0b5d63,#5fc3c9);--tealbg:light-dark(#e8f2f2,#12282b);--card:light-dark(#f7f9f9,#121c1f);--warn:light-dark(#8a4b00,#f0b46a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1100px;margin:0 auto}
+h1{font:400 clamp(30px,4vw,42px)/1.08 "Libre Caslon Text",Georgia,serif;margin:0 0 8px;text-wrap:balance}
+h2{font:600 17px/1.3 Inter,sans-serif;margin:0 0 10px}
+.lead{color:var(--mute);margin:0 0 24px;max-width:68ch}
+.drop{border:1.5px dashed var(--teal);background:var(--tealbg);border-radius:10px;padding:22px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;cursor:pointer}
+.drop.on{border-style:solid}
+.drop strong{display:block}.drop span{color:var(--mute);font-size:14px}
+button,.btn{font:600 16px Inter,sans-serif;min-height:44px;padding:10px 18px;border-radius:8px;border:1.5px solid var(--teal);background:var(--teal);color:light-dark(#fff,#0d1416);cursor:pointer}
+button.sec{background:transparent;color:var(--teal)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button:focus-visible,.drop:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:22px}
+.opt{border:1px solid var(--rule);border-radius:10px;padding:18px;background:var(--card);display:flex;flex-direction:column;gap:10px}
+.big{font:400 40px/1 "Libre Caslon Text",Georgia,serif}
+.small{font-size:14px;color:var(--mute)}
+.stamp{margin-top:18px;padding:12px 14px;border-left:3px solid var(--teal);background:var(--card);font-size:15px}
+.msg{margin-top:14px;font-size:15px}.msg.err{color:var(--warn)}
+.counts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none}
+.counts li{border:1px solid var(--rule);border-radius:99px;padding:3px 10px;font-size:13px;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mute);white-space:nowrap}
+.scroll{overflow-x:auto}
+textarea{width:100%;min-height:160px;font:13px/1.4 ui-monospace,monospace;background:var(--card);color:var(--ink);border:1px solid var(--rule);border-radius:8px;padding:10px}
+details{margin-top:28px}summary{cursor:pointer;font-weight:600;min-height:32px}
+.map td:first-child{white-space:nowrap;font-weight:500}
+@media(max-width:600px){.grid{grid-template-columns:minmax(0,1fr)}table{font-size:13px}}
+</style>
+</head>
+<body>
+<main class="band">
+  <h1>Export Outreach vers LinkedIn DB</h1>
+  <p class="lead">Dépose le fichier de suivi <b>Prospection_LinkedIn.csv</b> (dossier Prospection). La page le convertit au format d'import des relations LinkedIn, avec les colonnes de suivi de la prospection en plus.</p>
+
+  <label class="drop" id="drop" tabindex="0">
+    <input type="file" id="file" accept=".csv,text/csv" hidden>
+    <button type="button" class="sec" id="pick">Choisir le fichier</button>
+    <div><strong id="fname">Aucun fichier chargé</strong><span id="finfo">ou glisse-le ici</span></div>
+  </label>
+
+  <div class="stamp" id="stamp">Dernier export : lecture en cours…</div>
+
+  <div class="grid">
+    <div class="opt">
+      <h2>Toute la base</h2>
+      <div class="big" id="nAll">—</div>
+      <div class="small">Tous les contacts de la prospection, toutes campagnes.</div>
+      <button id="bAll" disabled>Exporter toute la base</button>
+    </div>
+    <div class="opt">
+      <h2>Depuis le dernier export</h2>
+      <div class="big" id="nNew">—</div>
+      <div class="small" id="newInfo">Contacts nouveaux ou modifiés depuis le dernier export.</div>
+      <button id="bNew" disabled>Exporter les nouveautés</button>
+    </div>
+  </div>
+  <ul class="counts" id="counts"></ul>
+  <div class="msg" id="msg" role="status"></div>
+  <div id="copyBox" hidden>
+    <p class="small">Le téléchargement n'est pas disponible ici : copie le contenu ci-dessous dans un fichier .csv.</p>
+    <textarea id="out" readonly></textarea>
+    <button class="sec" id="bCopy">Copier</button>
+  </div>
+
+  <details id="prevWrap" hidden open>
+    <summary>Aperçu des 8 premières lignes de l'export</summary>
+    <div class="scroll"><table id="prev"></table></div>
+  </details>
+
+  <details>
+    <summary>Correspondance des colonnes</summary>
+    <div class="scroll"><table class="map">
+      <tr><th>Colonne exportée</th><th>Source dans le fichier de suivi</th></tr>
+      <tr><td>First Name / Last Name</td><td>« nom », découpé au premier mot (un premier mot en majuscules est pris comme nom de famille)</td></tr>
+      <tr><td>URL</td><td>« profile_url », accents encodés comme dans l'export LinkedIn</td></tr>
+      <tr><td>Email Address</td><td>vide (pas d'email dans le suivi)</td></tr>
+      <tr><td>Company</td><td>« structure », laissée vide quand c'est un morceau du titre (ex. « Tax/Corporate »)</td></tr>
+      <tr><td>Position</td><td>« titre »</td></tr>
+      <tr><td>Connected On</td><td>« date_acceptation » au format LinkedIn (20 Nov 2026) ; vide sinon</td></tr>
+      <tr><td>LinkedIn ID</td><td>« user_id » (identifiant ACo…, stable)</td></tr>
+      <tr><td>Campagne, Statut, Niveau</td><td>« campagne », « statut » en clair, « niveau » (1 = déjà en relation au départ)</td></tr>
+      <tr><td>Date visite / invitation / acceptation / message</td><td>colonnes du même nom, AAAA-MM-JJ</td></tr>
+      <tr><td>Message</td><td>version du message tirée de la note (v1, v2…)</td></tr>
+      <tr><td>Réponse le</td><td>date tirée de « a répondu le … » dans la note</td></tr>
+      <tr><td>Notes</td><td>« note »</td></tr>
+    </table></div>
+  </details>
+</main>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const HEAD = ["First Name","Last Name","URL","Email Address","Company","Position","Connected On","LinkedIn ID","Campagne","Statut","Niveau","Date visite","Date invitation","Date acceptation","Date message","Message","Réponse le","Notes"];
+const STAT = {a_inviter:"À inviter",invite:"Invité",accepte:"Accepté",message_envoye:"Message envoyé",exclu:"Exclu",deja_contacte:"Déjà contacté",visite:"Profil visité",hors_campagne:"Hors campagne"};
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const KEY = "outreach-export-state";
+let rows = [], out = [], state = null, db = null, downloads = null;
+
+function parseCSV(text, sep){
+  text = text.replace(/^﻿/, "");
+  const res = []; let row = [], f = "", q = false;
+  for (let i = 0; i < text.length; i++){
+    const c = text[i];
+    if (q){ if (c === '"'){ if (text[i+1] === '"'){ f += '"'; i++; } else q = false; } else f += c; }
+    else if (c === '"') q = true;
+    else if (c === sep){ row.push(f); f = ""; }
+    else if (c === "\n" || c === "\r"){ if (c === "\r" && text[i+1] === "\n") i++; row.push(f); res.push(row); row = []; f = ""; }
+    else f += c;
+  }
+  if (f !== "" || row.length){ row.push(f); res.push(row); }
+  const h = res.shift().map(s => s.trim());
+  return res.filter(r => r.some(v => v.trim() !== "")).map(r => Object.fromEntries(h.map((k, i) => [k, (r[i] || "").trim()])));
+}
+const isCaps = w => w.length > 1 && w === w.toUpperCase() && w !== w.toLowerCase();
+function splitName(n){
+  const w = n.trim().split(/\s+/);
+  if (w.length < 2) return [n.trim(), ""];
+  if (isCaps(w[0]) && !w.slice(1).every(isCaps)) return [w.slice(1).join(" "), w[0]];
+  return [w[0], w.slice(1).join(" ")];
+}
+function company(s, t){
+  if (!s || /^[?\-–.\s]*$/.test(s)) return "";
+  if (s === t) return s;
+  const parts = t.split(/\s[|\-–\/·]\s|\s@\s/).map(p => p.trim());
+  if (parts.length > 1 && parts.slice(1).some(p => p === s || p.startsWith(s) || (p.length > 8 && s.startsWith(p)))) return "";
+  return s;
+}
+function encUrl(u){ try { return encodeURI(decodeURI(u)); } catch(e){ return u; } }
+function liDate(d){ const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(d); return m ? m[3] + " " + MON[+m[2]-1] + " " + m[1] : ""; }
+function convert(r){
+  const [fn, ln] = splitName(r.nom || "");
+  const note = r.note || "";
+  const ver = (note.match(/message [^|]*?\b(v\d+)\b/gi) || []).map(s => s.match(/v\d+/i)[0]).pop() || "";
+  const rep = (/a répondu le (\d{4}-\d{2}-\d{2})/.exec(note) || [])[1] || "";
+  return [fn, ln, encUrl(r.profile_url || ""), "", company(r.structure || "", r.titre || ""), r.titre || "",
+    liDate(r.date_acceptation || ""), r.user_id || "", r.campagne || "", STAT[r.statut] || r.statut || "", r.niveau || "",
+    r.date_visite || "", r.date_invitation || "", r.date_acceptation || "", r.date_message || "", ver, rep, note];
+}
+function hash(a){ let h = 2166136261; const s = a.join("\u0001"); for (let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+const pl = n => n + (n > 1 ? " contacts" : " contact");
+const keyOf = (r, i) => (r[7] || r[2] || r[0] + " " + r[1]) + "|" + r[8];
+const cell = v => /[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+function toCSV(list, label){
+  return ['Notes:', '"Export Outreach (prospection LinkedIn) – ' + label.replace(/"/g, "'") + '. Colonnes 1 à 7 au format de l\'export des relations LinkedIn, suivies des colonnes de suivi."', '', HEAD.join(","), ...list.map(r => r.map(cell).join(","))].join("\n") + "\n";
+}
+function fmt(iso){ const d = new Date(iso); return d.toLocaleDateString("fr-FR", {day:"2-digit",month:"2-digit",year:"numeric"}) + " à " + d.toLocaleTimeString("fr-FR", {hour:"2-digit",minute:"2-digit"}); }
+function today(){ const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0"); }
+function changed(){ if (!state || !state.snap) return out; return out.filter(r => state.snap[keyOf(r)] !== hash(r)); }
+
+function render(){
+  const s = $("stamp");
+  if (state && state.last){ s.textContent = "Dernier export : " + fmt(state.last) + " (" + (state.mode === "all" ? "toute la base" : "nouveautés") + ", " + pl(state.count) + ")."; }
+  else s.textContent = state === null ? "Dernier export : lecture en cours…" : "Aucun export enregistré pour l'instant : le premier doit être un export de toute la base.";
+  if (!out.length){ $("bAll").disabled = $("bNew").disabled = true; return; }
+  $("nAll").textContent = out.length;
+  $("bAll").disabled = false;
+  if (state && state.snap){
+    const n = changed().length; $("nNew").textContent = n;
+    $("newInfo").textContent = n ? "Nouveaux ou modifiés depuis le " + fmt(state.last) + "." : "Rien de nouveau depuis le " + fmt(state.last) + ".";
+    $("bNew").disabled = !n;
+  } else { $("nNew").textContent = "—"; $("newInfo").textContent = "Disponible après un premier export de toute la base."; $("bNew").disabled = true; }
+  const c = {}; out.forEach(r => c[r[8]] = (c[r[8]] || 0) + 1);
+  $("counts").innerHTML = ""; Object.entries(c).forEach(([k, v]) => { const li = document.createElement("li"); li.textContent = k + " : " + v; $("counts").appendChild(li); });
+  const t = $("prev"); t.innerHTML = "";
+  const tr = t.insertRow(); HEAD.forEach(h => { const th = document.createElement("th"); th.textContent = h; tr.appendChild(th); });
+  out.slice(0, 8).forEach(r => { const x = t.insertRow(); r.forEach(v => { x.insertCell().textContent = v.length > 60 ? v.slice(0, 60) + "…" : v; }); });
+  $("prevWrap").hidden = false;
+}
+
+function load(file){
+  const rd = new FileReader();
+  rd.onload = () => {
+    try {
+      const txt = String(rd.result);
+      const first = txt.split(/\r?\n/)[0];
+      rows = parseCSV(txt, first.includes(";") ? ";" : ",");
+      if (!rows.length || !("nom" in rows[0]) || !("profile_url" in rows[0])) throw new Error("colonnes « nom » ou « profile_url » absentes");
+      out = rows.map(convert);
+      $("fname").textContent = file.name; $("finfo").textContent = out.length + " contacts lus";
+      msg(""); render();
+    } catch (e){ msg("Ce fichier ne ressemble pas au fichier de suivi : " + e.message + ".", true); }
+  };
+  rd.readAsText(file, "utf-8");
+}
+function msg(t, err){ $("msg").textContent = t; $("msg").className = "msg" + (err ? " err" : ""); }
+
+async function saveState(st){
+  state = st;
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){}
+  if (db){ try { await db.doc("exports/state").set(st); } catch(e){ msg("Export fait, mais la date n'a pas pu être enregistrée en ligne (" + (e.code || e.message) + ").", true); } }
+}
+async function doExport(mode){
+  const list = mode === "all" ? out : changed();
+  const now = new Date().toISOString();
+  const label = mode === "all" ? "toute la base au " + fmt(now) : "nouveautés depuis le " + fmt(state.last) + ", au " + fmt(now);
+  const csv = toCSV(list, label);
+  const name = "Outreach_LinkedIn_DB_" + (mode === "all" ? "complet_" : "nouveautes_") + today() + ".csv";
+  let ok = false;
+  if (downloads){
+    try { await downloads.save({filename: name, data: new Blob([csv], {type: "text/csv"})}); ok = true; }
+    catch (e){ msg("Téléchargement annulé ou refusé (" + (e.code || e.message) + "). La date du dernier export n'a pas changé.", true); return; }
+  } else {
+    try { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); ok = true; }
+    catch (e){ $("out").value = csv; $("copyBox").hidden = false; ok = true; }
+  }
+  if (ok){
+    const snap = Object.assign({}, mode === "all" ? {} : (state.snap || {}));
+    if (mode === "all") out.forEach(r => snap[keyOf(r)] = hash(r)); else list.forEach(r => snap[keyOf(r)] = hash(r));
+    await saveState({last: now, mode, count: list.length, snap});
+    if (!$("msg").classList.contains("err")) msg(pl(list.length) + (list.length > 1 ? " exportés" : " exporté") + " dans " + name + ".");
+    render();
+  }
+}
+
+$("pick").addEventListener("click", e => { e.preventDefault(); $("file").click(); });
+$("drop").addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); $("file").click(); } });
+$("file").addEventListener("change", e => { if (e.target.files[0]) load(e.target.files[0]); });
+$("drop").addEventListener("dragover", e => { e.preventDefault(); $("drop").classList.add("on"); });
+$("drop").addEventListener("dragleave", () => $("drop").classList.remove("on"));
+$("drop").addEventListener("drop", e => { e.preventDefault(); $("drop").classList.remove("on"); if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]); });
+$("bAll").addEventListener("click", () => doExport("all"));
+$("bNew").addEventListener("click", () => doExport("new"));
+$("bCopy").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("out").value); msg("Copié."); } catch(e){ $("out").select(); msg("Sélectionne le texte et copie-le (Cmd+C).", true); } });
+
+try { const s = localStorage.getItem(KEY); if (s) state = JSON.parse(s); } catch(e){}
+const timer = setTimeout(() => { if (state === null) { state = {}; render(); } }, 10000);
+render();
+(async () => {
+  try { downloads = window.claude ? await claude.use("downloads") : null; } catch(e){ downloads = null; }
+  try { db = window.claude ? await claude.use("db") : null; } catch(e){ db = null; }
+  if (db){
+    try { const snap = await db.doc("exports/state").get(); if (snap.exists) state = Object.assign({}, snap.data()); else if (!state) state = {}; }
+    catch(e){ if (!state) state = {}; }
+  } else if (!state) state = {};
+  clearTimeout(timer); render();
+})();
+window.__test = {parseCSV, convert, toCSV, splitName, company};
+}
+</script>
+</body>
+</html>
