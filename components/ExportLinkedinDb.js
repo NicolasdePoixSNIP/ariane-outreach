@@ -51,6 +51,7 @@ const keyOf = (r) => (r[7] || r[2] || `${r[0]} ${r[1]}`) + "|" + r[8];
 const cell = (v) => (/[",\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
 const toCSV = (list, label) => ["Notes:", `"Export Outreach (prospection LinkedIn) – ${label.replace(/"/g, "'")}. Colonnes 1 à 7 au format de l'export des relations LinkedIn, suivies des colonnes de suivi."`, "", HEAD.join(","), ...list.map((r) => r.map(cell).join(","))].join("\n") + "\n";
 const fmt = (iso) => { const d = new Date(iso); return d.toLocaleDateString("fr-FR", { timeZone: "Europe/Paris", day: "2-digit", month: "2-digit", year: "numeric" }) + " à " + d.toLocaleTimeString("fr-FR", { timeZone: "Europe/Paris", hour: "2-digit", minute: "2-digit" }); };
+const dim = (d) => (d ? { opacity: 0.45, cursor: "not-allowed", boxShadow: "none" } : undefined);
 const pl = (n) => `${n} contact${n > 1 ? "s" : ""}`;
 function today() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; }
 
@@ -155,7 +156,7 @@ export default function ExportLinkedinDb() {
           <div className="kl">Toute la base</div>
           <div className="kv">{out.length ? out.length : "—"}</div>
           <div className="ks" style={{ marginBottom: 16 }}>Tous les contacts de la prospection, toutes campagnes.</div>
-          <button className="btn pri" type="button" disabled={!out.length || busy} onClick={() => doExport("all")}>Exporter toute la base</button>
+          <button className="btn pri" type="button" style={dim(!out.length || busy)} disabled={!out.length || busy} onClick={() => doExport("all")}>Exporter toute la base</button>
         </div>
         <div className="card">
           <div className="kl">Depuis le dernier export</div>
@@ -165,7 +166,7 @@ export default function ExportLinkedinDb() {
               : !out.length ? `Contacts nouveaux ou modifiés depuis le ${fmt(state.last)}.`
               : changed.length ? `Nouveaux ou modifiés depuis le ${fmt(state.last)}.` : `Rien de nouveau depuis le ${fmt(state.last)}.`}
           </div>
-          <button className="btn pri" type="button" disabled={!out.length || !hasSnap || !changed.length || busy} onClick={() => doExport("new")}>Exporter les nouveautés</button>
+          <button className="btn pri" type="button" style={dim(!out.length || !hasSnap || !changed.length || busy)} disabled={!out.length || !hasSnap || !changed.length || busy} onClick={() => doExport("new")}>Exporter les nouveautés</button>
         </div>
       </div>
 
